@@ -7,14 +7,14 @@ fn main() {
         return;
     }
 
-    //let contents = read_file(args[1]);
+    let contents = read_file(&args[1]);
     //interpret(contents);
-    println!("{:?}", args[1]);
+    print!("{contents}");
 }
 
 fn interpret(source: String) {
     todo!();
 }
-fn read_file(path: String) {
-    todo!();
+fn read_file(path: &String) -> String {
+    return std::fs::read_to_string(path).expect("Cannot read the file");
 }
