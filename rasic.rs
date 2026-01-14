@@ -8,13 +8,40 @@ fn main() {
     }
 
     let contents = read_file(&args[1]);
-    //interpret(contents);
-    print!("{contents}");
+
+    let rasic = Rasic::new();
+    rasic.interpret(contents);
 }
 
-fn interpret(source: String) {
+fn tokenize(source: String) -> Vec<String> {
     todo!();
 }
+
+impl Rasic {
+    fn new() -> Self {
+        return Self {
+            variables: std::collections::HashMap::<String, ()>::new(),
+            labels: std::collections::HashMap::<String, i32>::new(),
+        };
+    }
+
+    fn interpret(&self, source: String) {
+        let tokens = tokenize(source);
+
+        let parser = todo!("Parser::new(tokens)");
+        let statements: Vec<String> = todo!("parser.parse(self.labels)");
+
+        for current_statement in 0..statements.len() {
+            todo!("statements[current_statement].execute();")
+        }
+    }
+}
+
+struct Rasic {
+    variables: std::collections::HashMap<String, (/*Value*/)>,
+    labels: std::collections::HashMap<String, i32>
+}
+
 fn read_file(path: &String) -> String {
     return std::fs::read_to_string(path).expect("Cannot read the file");
 }
