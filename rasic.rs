@@ -13,8 +13,18 @@ fn main() {
     rasic.interpret(contents);
 }
 
-fn tokenize(source: String) -> Vec<String> {
+fn tokenize(source: String) -> Vec<Token> {
     todo!();
+}
+
+enum TokenType {
+    WORD, NUMBER, STRING, LABEL, LINE,
+    EQUALS, OPERATOR, LEFT_PAREN, RIGHT_PAREN, EOF
+}
+
+struct Token {
+    text: String,
+    r#type: TokenType
 }
 
 impl Rasic {
