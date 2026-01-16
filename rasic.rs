@@ -13,18 +13,112 @@ fn main() {
     rasic.interpret(contents);
 }
 
-fn tokenize(source: String) -> Vec<Token> {
-    todo!();
+fn tokenize(source: String) -> Vec<Token> {    
+    let mut tokens = Vec::<Token>::new();
+
+    let mut token = String::new();
+    let mut state = TokenizeState::DEFAULT;
+    
+    let char_tokens = "\n=+-*/<>()";
+    let token_types = [ TokenType::LINE, TokenType::EQUALS,
+        TokenType::OPERATOR, TokenType::OPERATOR, TokenType::OPERATOR,
+        TokenType::OPERATOR, TokenType::OPERATOR, TokenType::OPERATOR,
+        TokenType::LEFT_PAREN, TokenType::RIGHT_PAREN
+    ];
+
+    for c in source.chars() {
+        match state {
+            TokenizeState::DEFAULT => {
+                if char_tokens.contains(c) {
+                    tokens.push(Token{text: String::from(c),
+                        r#type: token_types[char_tokens.find(c).unwrap()].clone()})
+                } else if c.is_alphabetic() {
+                    token.push(c);
+                    state = TokenizeState::WORD;
+                } else if c.is_numeric() {
+                    token.push(c);
+                    state = TokenizeState::NUMBER;
+                } else if c == '"' {
+                    state = TokenizeState::STRING;
+                } else if c == '\'' {
+                    state = TokenizeState::COMMENT;
+                }
+            }
+            TokenizeState::WORD => {
+                if c.is_alphanumeric() {
+                    token.push(c);
+                } else if c == ':' {
+                    tokens.push(Token{text: token.clone(), r#type: TokenType::LABEL});
+                    token.clear();
+                    state = TokenizeState::DEFAULT;
+                } else {
+                    tokens.push(Token{text: token.clone(), r#type: TokenType::WORD});
+                    token.clear();
+                    state = TokenizeState::DEFAULT;
+                    if char_tokens.contains(c) {
+                        tokens.push(Token{text: String::from(c),
+                            r#type: token_types[char_tokens.find(c).unwrap()].clone()})
+                    } else if c == '"' {
+                        state = TokenizeState::STRING;
+                    } else if c == '\'' {
+                        state = TokenizeState::COMMENT;
+                    }
+                }
+            },
+            TokenizeState::NUMBER => {
+                if c.is_numeric() {
+                    token.push(c);
+                } else {
+                    tokens.push(Token{text: token.clone(), r#type: TokenType::NUMBER});
+                    token.clear();
+                    state = TokenizeState::DEFAULT;
+                    if char_tokens.contains(c) {
+                        tokens.push(Token{text: String::from(c),
+                            r#type: token_types[char_tokens.find(c).unwrap()].clone()})
+                    } else if c.is_alphabetic() {
+                        token.push(c);
+                        state = TokenizeState::WORD;
+                    } else if c == '"' {
+                        state = TokenizeState::STRING;
+                    } else if c == '\'' {
+                        state = TokenizeState::COMMENT;
+                    }
+                }
+            },
+            TokenizeState::STRING => {
+                if c == '"' {
+                    tokens.push(Token{text: token.clone(), r#type: TokenType::STRING});
+                    token.clear();
+                    state = TokenizeState::DEFAULT;
+                } else {
+                    token.push(c);
+                }
+            },
+            TokenizeState::COMMENT => {
+                if c == '\n' {
+                    state = TokenizeState::DEFAULT;
+                }
+            }
+        }
+    }
+
+    return tokens;
 }
 
+#[derive(Clone, Debug)]
 enum TokenType {
     WORD, NUMBER, STRING, LABEL, LINE,
     EQUALS, OPERATOR, LEFT_PAREN, RIGHT_PAREN, EOF
 }
 
+#[derive(Debug)]
 struct Token {
     text: String,
     r#type: TokenType
+}
+
+enum TokenizeState {
+    DEFAULT, WORD, NUMBER, STRING, COMMENT
 }
 
 impl Rasic {
@@ -37,7 +131,7 @@ impl Rasic {
 
     fn interpret(&self, source: String) {
         let tokens = tokenize(source);
-
+        dbg!(tokens);
         let parser = todo!("Parser::new(tokens)");
         let statements: Vec<String> = todo!("parser.parse(self.labels)");
 
