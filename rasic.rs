@@ -111,7 +111,7 @@ enum TokenType {
     EQUALS, OPERATOR, LEFT_PAREN, RIGHT_PAREN, EOF
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct Token {
     text: String,
     r#type: TokenType
@@ -121,18 +121,32 @@ enum TokenizeState {
     DEFAULT, WORD, NUMBER, STRING, COMMENT
 }
 
+impl Parser {
+    fn new(tokens: Vec<Token>) -> Self {
+        return Self {
+            tokens,
+            position: 0
+        }
+    }
+}
+
+struct Parser {
+    tokens: Vec<Token>,
+    position: usize
+}
+
 impl Rasic {
     fn new() -> Self {
         return Self {
             variables: std::collections::HashMap::<String, ()>::new(),
-            labels: std::collections::HashMap::<String, i32>::new(),
+            labels: std::collections::HashMap::<String, usize>::new(),
         };
     }
 
     fn interpret(&self, source: String) {
         let tokens = tokenize(source);
-        dbg!(tokens);
-        let parser = todo!("Parser::new(tokens)");
+        dbg!(&tokens);
+        let parser = Parser::new(tokens);
         let statements: Vec<String> = todo!("parser.parse(self.labels)");
 
         for current_statement in 0..statements.len() {
@@ -143,7 +157,7 @@ impl Rasic {
 
 struct Rasic {
     variables: std::collections::HashMap<String, (/*Value*/)>,
-    labels: std::collections::HashMap<String, i32>
+    labels: std::collections::HashMap<String, usize>
 }
 
 fn read_file(path: &String) -> String {
