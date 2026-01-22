@@ -135,10 +135,33 @@ struct Parser {
     position: usize
 }
 
+enum Value {
+    Number(f64),
+    String(String)
+}
+
+impl Value {
+    fn to_string(&self) -> String {
+        match self {
+            Value::Number(value) => return value.to_string(),
+            Value::String(value) => return value.clone()
+        }
+    }
+
+    fn to_number(&self) -> f64 {
+        match self {
+            Value::Number(value) => return *value,
+            Value::String(value) => return value.parse().unwrap()
+        }
+    }
+    
+    fn evaluate(self) -> Value { return self; }
+}
+
 impl Rasic {
     fn new() -> Self {
         return Self {
-            variables: std::collections::HashMap::<String, ()>::new(),
+            variables: std::collections::HashMap::<String, Value>::new(),
             labels: std::collections::HashMap::<String, usize>::new(),
         };
     }
@@ -156,7 +179,7 @@ impl Rasic {
 }
 
 struct Rasic {
-    variables: std::collections::HashMap<String, (/*Value*/)>,
+    variables: std::collections::HashMap<String, Value>,
     labels: std::collections::HashMap<String, usize>
 }
 
