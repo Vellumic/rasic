@@ -135,6 +135,72 @@ struct Parser {
     position: usize
 }
 
+enum Expression {
+    Literal(Value),
+    Variable(String),
+    Operator(Box<Expression>, char, Box<Expression>)
+}
+
+impl Expression {
+    fn evaluate(self, variables: &std::collections::HashMap<String, Value>) -> Value {
+        match self {
+            Expression::Variable(ref name) => {
+                if variables.contains_key(name) {
+                    return variables[name].clone();
+                }
+                return Value::Number(0.)
+            },
+            Expression::Operator(left, operator, right) => {
+                let left_val = left.evaluate(variables);
+                let right_val = right.evaluate(variables);
+
+                match operator {
+                    '=' => {
+                        if matches!(left_val, Value::Number(_)) {
+                            return Value::Number(if left_val.to_number() ==
+                                                    right_val.to_number() {1.} else {0.});
+                        } else {
+                            return Value::Number(if left_val.to_string() ==
+                                                    right_val.to_string() {1.} else {0.});
+                        }
+                    },
+                    '+' => {
+                        if matches!(left_val, Value::Number(_)) {
+                            return Value::Number(left_val.to_number() + right_val.to_number());
+                        } else {
+                            return Value::String(left_val.to_string() + &right_val.to_string());
+                        }
+                    },
+                    '-' => return Value::Number(left_val.to_number() - right_val.to_number()),
+                    '*' => return Value::Number(left_val.to_number() * right_val.to_number()),
+                    '/' => return Value::Number(left_val.to_number() / right_val.to_number()),
+                    '<' => {
+                        if matches!(left_val, Value::Number(_)) {
+                            return Value::Number(if left_val.to_number() <
+                                                    right_val.to_number() {1.} else {0.});
+                        } else {
+                            return Value::Number(if left_val.to_string() <
+                                                    right_val.to_string() {1.} else {0.});
+                        }
+                    },
+                    '>' => {
+                        if matches!(left_val, Value::Number(_)) {
+                            return Value::Number(if left_val.to_number() >
+                                                    right_val.to_number() {1.} else {0.});
+                        } else {
+                            return Value::Number(if left_val.to_string() >
+                                                    right_val.to_string() {1.} else {0.});
+                        }
+                    },
+                    _ => panic!("Unknown operator.")
+                }
+            },
+            Expression::Literal(value) => return value.evaluate()
+        }
+    }
+}
+
+#[derive(Clone)]
 enum Value {
     Number(f64),
     String(String)
