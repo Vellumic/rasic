@@ -135,6 +135,51 @@ struct Parser {
     position: usize
 }
 
+enum Statement {
+    Print(Expression),
+    Input(String),
+    Assign(String, Expression),
+    Goto(String),
+    IfThen(Expression, String)
+}
+
+impl Statement {
+    fn execute(self, env: &mut Rasic) {
+        match self {
+            Statement::Print(expression) => {
+                println!("{}", expression.evaluate(&env.variables).to_string());
+            },
+            Statement::Input(name) => {
+                let mut input = String::new();
+                env.line_in.read_line(&mut input);
+
+                let value = input.parse::<f64>();
+                if value.is_ok() {
+                    env.variables.insert(name, Value::Number(value.unwrap()));
+                } else {
+                    env.variables.insert(name, Value::String(input));
+                }
+            },
+            Statement::Assign(name, value) => {
+                env.variables.insert(name, value.evaluate(&env.variables));
+            },
+            Statement::Goto(ref label) => {
+                if env.labels.contains_key(label) {
+                    env.current_statement = env.labels[label]
+                }
+            },
+            Statement::IfThen(condition,ref label) => {
+                if env.labels.contains_key(label) {
+                    let value = condition.evaluate(&env.variables).to_number();
+                    if value != 0. {
+                        env.current_statement = env.labels[label]
+                    }
+                }
+            }
+        }
+    }
+}
+
 enum Expression {
     Literal(Value),
     Variable(String),
@@ -229,6 +274,8 @@ impl Rasic {
         return Self {
             variables: std::collections::HashMap::<String, Value>::new(),
             labels: std::collections::HashMap::<String, usize>::new(),
+            line_in: std::io::stdin(),
+            current_statement: 0
         };
     }
 
@@ -246,7 +293,9 @@ impl Rasic {
 
 struct Rasic {
     variables: std::collections::HashMap<String, Value>,
-    labels: std::collections::HashMap<String, usize>
+    labels: std::collections::HashMap<String, usize>,
+    line_in: std::io::Stdin,
+    current_statement: usize
 }
 
 fn read_file(path: &String) -> String {
