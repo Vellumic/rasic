@@ -105,7 +105,7 @@ fn tokenize(source: String) -> Vec<Token> {
     return tokens;
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 enum TokenType {
     WORD, NUMBER, STRING, LABEL, LINE,
     EQUALS, OPERATOR, LEFT_PAREN, RIGHT_PAREN, EOF
@@ -129,14 +129,27 @@ impl Parser {
         }
     }
 
-    fn parse(&self, labels: &std::collections::HashMap<String, usize>) -> Vec<Statement> {
+    fn parse(&mut self, labels: &std::collections::HashMap<String, usize>) -> Vec<Statement> {
         let statements = Vec::<Statement>::new();
 
         loop {
-            todo!("Parsing loop logic")
+            while self.match_token(TokenType::LINE) {}
         }
 
         return statements;
+    }
+
+    fn match_token(&mut self, r#type: TokenType) -> bool {
+        if self.get(0).r#type != r#type { return false; }
+        self.position += 1;
+        return true;
+    }
+
+    fn get(&self, offset: usize) -> Token {
+        if self.position + offset >= self.tokens.len() {
+            return Token{text: String::new(), r#type: TokenType::EOF};
+        }
+        return self.tokens[self.position + offset].clone();
     }
 }
 
@@ -292,7 +305,7 @@ impl Rasic {
     fn interpret(&self, source: String) {
         let tokens = tokenize(source);
 
-        let parser = Parser::new(tokens);
+        let mut parser = Parser::new(tokens);
         let statements = parser.parse(&self.labels);
 
         for current_statement in 0..statements.len() {
