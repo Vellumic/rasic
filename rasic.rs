@@ -9,7 +9,7 @@ fn main() {
 
     let contents = read_file(&args[1]);
 
-    let rasic = Rasic::new();
+    let mut rasic = Rasic::new();
     rasic.interpret(contents);
 }
 
@@ -130,19 +130,43 @@ impl Parser {
     }
 
     fn parse(&mut self, labels: &std::collections::HashMap<String, usize>) -> Vec<Statement> {
-        let statements = Vec::<Statement>::new();
+        let mut statements = Vec::<Statement>::new();
 
         loop {
             while self.match_token(TokenType::LINE) {}
+
+            if self.match_name("print") {
+                statements.push(Statement::Print(self.atomic()));
+            } else { break; }
         }
 
         return statements;
+    }
+
+    fn atomic(&mut self) -> Expression {
+        if self.match_token(TokenType::NUMBER) {
+            return Expression::Literal(Value::Number(self.last(1).text.parse::<f64>().unwrap()))
+        } else if self.match_token(TokenType::STRING) {
+            return Expression::Literal(Value::String(self.last(1).text));
+        }
+        panic!("Couldn't parse :(");
     }
 
     fn match_token(&mut self, r#type: TokenType) -> bool {
         if self.get(0).r#type != r#type { return false; }
         self.position += 1;
         return true;
+    }
+
+    fn match_name(&mut self, name: &str) -> bool {
+        if self.get(0).r#type != TokenType::WORD { return false; }
+        if self.get(0).text != name { return false; }
+        self.position += 1;
+        return true;
+    }
+
+    fn last(&self, offset: usize) -> Token {
+        return self.tokens[self.position - offset].clone();
     }
 
     fn get(&self, offset: usize) -> Token {
@@ -158,6 +182,7 @@ struct Parser {
     position: usize
 }
 
+#[derive(Clone)]
 enum Statement {
     Print(Expression),
     Input(String),
@@ -203,6 +228,7 @@ impl Statement {
     }
 }
 
+#[derive(Clone)]
 enum Expression {
     Literal(Value),
     Variable(String),
@@ -302,14 +328,17 @@ impl Rasic {
         };
     }
 
-    fn interpret(&self, source: String) {
+    fn interpret(&mut self, source: String) {
         let tokens = tokenize(source);
 
         let mut parser = Parser::new(tokens);
         let statements = parser.parse(&self.labels);
 
-        for current_statement in 0..statements.len() {
-            todo!("statements[current_statement].execute();")
+        self.current_statement = 0;
+        while self.current_statement < statements.len() {
+            let this_statement = self.current_statement;
+            self.current_statement += 1;
+            statements[this_statement].clone().execute(self);
         }
     }
 }
