@@ -105,7 +105,7 @@ fn tokenize(source: String) -> Vec<Token> {
     return tokens;
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 enum TokenType {
     WORD, NUMBER, STRING, LABEL, LINE,
     EQUALS, OPERATOR, LEFT_PAREN, RIGHT_PAREN, EOF
@@ -137,6 +137,8 @@ impl Parser {
 
             if self.match_name("print") {
                 statements.push(Statement::Print(self.atomic()));
+            } else if self.match_name("input") {
+                statements.push(Statement::Input(self.consume_token(TokenType::WORD).text));
             } else { break; }
         }
 
@@ -144,7 +146,9 @@ impl Parser {
     }
 
     fn atomic(&mut self) -> Expression {
-        if self.match_token(TokenType::NUMBER) {
+        if self.match_token(TokenType::WORD) {
+            return Expression::Variable(self.last(1).text);
+        } else if self.match_token(TokenType::NUMBER) {
             return Expression::Literal(Value::Number(self.last(1).text.parse::<f64>().unwrap()))
         } else if self.match_token(TokenType::STRING) {
             return Expression::Literal(Value::String(self.last(1).text));
@@ -163,6 +167,12 @@ impl Parser {
         if self.get(0).text != name { return false; }
         self.position += 1;
         return true;
+    }
+
+    fn consume_token(&mut self, r#type: TokenType) -> Token {
+        if self.get(0).r#type != r#type { panic!("Expected {:?}.", r#type); }
+        self.position += 1;
+        return self.tokens[self.position - 1].clone();
     }
 
     fn last(&self, offset: usize) -> Token {
