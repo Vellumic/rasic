@@ -137,6 +137,10 @@ impl Parser {
 
             if self.match_token(TokenType::LABEL) {
                 labels.insert(self.last(1).text, statements.len());
+            } else if self.match_pair(TokenType::WORD, TokenType::EQUALS) {
+                let name = self.last(2).text;
+                let value = self.expression();
+                statements.push(Statement::Assign(name, value));
             } else if self.match_name("print") {
                 statements.push(Statement::Print(self.expression()));
             } else if self.match_name("input") {
@@ -161,7 +165,8 @@ impl Parser {
     fn operator(&mut self) -> Expression {
         let mut expression = self.atomic();
 
-        while self.match_token(TokenType::OPERATOR) {
+        while self.match_token(TokenType::OPERATOR) ||
+              self.match_token(TokenType::EQUALS) {
             let operator = self.last(1).text.chars().nth(0).unwrap();
             let right = self.atomic();
             expression = Expression::Operator(Box::new(expression), operator, Box::new(right));
@@ -183,6 +188,13 @@ impl Parser {
             return expression;
         }
         panic!("Couldn't parse :(");
+    }
+
+    fn match_pair(&mut self, type1: TokenType, type2: TokenType) -> bool {
+        if self.get(0).r#type != type1 { return false; }
+        if self.get(1).r#type != type2 { return false; }
+        self.position += 2;
+        return true;
     }
 
     fn match_token(&mut self, r#type: TokenType) -> bool {
