@@ -129,16 +129,20 @@ impl Parser {
         }
     }
 
-    fn parse(&mut self, labels: &std::collections::HashMap<String, usize>) -> Vec<Statement> {
+    fn parse(&mut self, labels: &mut std::collections::HashMap<String, usize>) -> Vec<Statement> {
         let mut statements = Vec::<Statement>::new();
 
         loop {
             while self.match_token(TokenType::LINE) {}
 
-            if self.match_name("print") {
+            if self.match_token(TokenType::LABEL) {
+                labels.insert(self.last(1).text, statements.len());
+            } else if self.match_name("print") {
                 statements.push(Statement::Print(self.atomic()));
             } else if self.match_name("input") {
                 statements.push(Statement::Input(self.consume_token(TokenType::WORD).text));
+            } else if self.match_name("goto") {
+                statements.push(Statement::Goto(self.consume_token(TokenType::WORD).text))
             } else { break; }
         }
 
@@ -215,7 +219,7 @@ impl Statement {
                 if value.is_ok() {
                     env.variables.insert(name, Value::Number(value.unwrap()));
                 } else {
-                    env.variables.insert(name, Value::String(input));
+                    env.variables.insert(name, Value::String(input.trim().to_string()));
                 }
             },
             Statement::Assign(name, value) => {
@@ -342,7 +346,7 @@ impl Rasic {
         let tokens = tokenize(source);
 
         let mut parser = Parser::new(tokens);
-        let statements = parser.parse(&self.labels);
+        let statements = parser.parse(&mut self.labels);
 
         self.current_statement = 0;
         while self.current_statement < statements.len() {
