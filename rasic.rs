@@ -143,6 +143,11 @@ impl Parser {
                 statements.push(Statement::Input(self.consume_token(TokenType::WORD).text));
             } else if self.match_name("goto") {
                 statements.push(Statement::Goto(self.consume_token(TokenType::WORD).text))
+            } else if self.match_name("if") {
+                let condition = self.atomic();
+                self.consume_name("then");
+                let label = self.consume_token(TokenType::WORD).text;
+                statements.push(Statement::IfThen(condition, label))
             } else { break; }
         }
 
@@ -177,6 +182,11 @@ impl Parser {
         if self.get(0).r#type != r#type { panic!("Expected {:?}.", r#type); }
         self.position += 1;
         return self.tokens[self.position - 1].clone();
+    }
+
+    fn consume_name(&mut self, id: &str) -> Token {
+        if !self.match_name(id) { panic!("Expected {}.", id); }
+        return self.last(1);
     }
 
     fn last(&self, offset: usize) -> Token {
@@ -230,7 +240,7 @@ impl Statement {
                     env.current_statement = env.labels[label]
                 }
             },
-            Statement::IfThen(condition,ref label) => {
+            Statement::IfThen(condition, ref label) => {
                 if env.labels.contains_key(label) {
                     let value = condition.evaluate(&env.variables).to_number();
                     if value != 0. {
