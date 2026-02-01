@@ -138,13 +138,13 @@ impl Parser {
             if self.match_token(TokenType::LABEL) {
                 labels.insert(self.last(1).text, statements.len());
             } else if self.match_name("print") {
-                statements.push(Statement::Print(self.atomic()));
+                statements.push(Statement::Print(self.expression()));
             } else if self.match_name("input") {
                 statements.push(Statement::Input(self.consume_token(TokenType::WORD).text));
             } else if self.match_name("goto") {
                 statements.push(Statement::Goto(self.consume_token(TokenType::WORD).text))
             } else if self.match_name("if") {
-                let condition = self.atomic();
+                let condition = self.expression();
                 self.consume_name("then");
                 let label = self.consume_token(TokenType::WORD).text;
                 statements.push(Statement::IfThen(condition, label))
@@ -154,6 +154,22 @@ impl Parser {
         return statements;
     }
 
+    fn expression(&mut self) -> Expression {
+        return self.operator();
+    }
+
+    fn operator(&mut self) -> Expression {
+        let mut expression = self.atomic();
+
+        while self.match_token(TokenType::OPERATOR) {
+            let operator = self.last(1).text.chars().nth(0).unwrap();
+            let right = self.atomic();
+            expression = Expression::Operator(Box::new(expression), operator, Box::new(right));
+        }
+
+        return expression;
+    }
+
     fn atomic(&mut self) -> Expression {
         if self.match_token(TokenType::WORD) {
             return Expression::Variable(self.last(1).text);
@@ -161,6 +177,10 @@ impl Parser {
             return Expression::Literal(Value::Number(self.last(1).text.parse::<f64>().unwrap()))
         } else if self.match_token(TokenType::STRING) {
             return Expression::Literal(Value::String(self.last(1).text));
+        } else if self.match_token(TokenType::LEFT_PAREN) {
+            let expression = self.expression();
+            self.consume_token(TokenType::RIGHT_PAREN);
+            return expression;
         }
         panic!("Couldn't parse :(");
     }
