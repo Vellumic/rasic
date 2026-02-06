@@ -26,7 +26,8 @@ fn tokenize(source: String) -> Vec<Token> {
         TokenType::LEFT_PAREN, TokenType::RIGHT_PAREN
     ];
 
-    for c in source.chars() {
+    let mut chars = source.chars().peekable();
+    while let Some(&c) = chars.peek() {
         match state {
             TokenizeState::DEFAULT => {
                 if char_tokens.contains(c) {
@@ -43,46 +44,31 @@ fn tokenize(source: String) -> Vec<Token> {
                 } else if c == '\'' {
                     state = TokenizeState::COMMENT;
                 }
+                chars.next();
             }
             TokenizeState::WORD => {
                 if c.is_alphanumeric() {
                     token.push(c);
+                    chars.next();
                 } else if c == ':' {
                     tokens.push(Token{text: token.clone(), r#type: TokenType::LABEL});
                     token.clear();
                     state = TokenizeState::DEFAULT;
+                    chars.next();
                 } else {
                     tokens.push(Token{text: token.clone(), r#type: TokenType::WORD});
                     token.clear();
                     state = TokenizeState::DEFAULT;
-                    if char_tokens.contains(c) {
-                        tokens.push(Token{text: String::from(c),
-                            r#type: token_types[char_tokens.find(c).unwrap()].clone()})
-                    } else if c == '"' {
-                        state = TokenizeState::STRING;
-                    } else if c == '\'' {
-                        state = TokenizeState::COMMENT;
-                    }
                 }
             },
             TokenizeState::NUMBER => {
                 if c.is_numeric() {
                     token.push(c);
+                    chars.next();
                 } else {
                     tokens.push(Token{text: token.clone(), r#type: TokenType::NUMBER});
                     token.clear();
                     state = TokenizeState::DEFAULT;
-                    if char_tokens.contains(c) {
-                        tokens.push(Token{text: String::from(c),
-                            r#type: token_types[char_tokens.find(c).unwrap()].clone()})
-                    } else if c.is_alphabetic() {
-                        token.push(c);
-                        state = TokenizeState::WORD;
-                    } else if c == '"' {
-                        state = TokenizeState::STRING;
-                    } else if c == '\'' {
-                        state = TokenizeState::COMMENT;
-                    }
                 }
             },
             TokenizeState::STRING => {
@@ -93,11 +79,13 @@ fn tokenize(source: String) -> Vec<Token> {
                 } else {
                     token.push(c);
                 }
+                chars.next();
             },
             TokenizeState::COMMENT => {
                 if c == '\n' {
                     state = TokenizeState::DEFAULT;
                 }
+                chars.next();
             }
         }
     }
