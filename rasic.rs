@@ -32,7 +32,7 @@ fn tokenize(source: String) -> Vec<Token> {
             TokenizeState::DEFAULT => {
                 if char_tokens.contains(c) {
                     tokens.push(Token{text: String::from(c),
-                        r#type: token_types[char_tokens.find(c).unwrap()].clone()})
+                        r#type: token_types[char_tokens.find(c).unwrap()]})
                 } else if c.is_alphabetic() {
                     token.push(c);
                     state = TokenizeState::WORD;
@@ -93,7 +93,7 @@ fn tokenize(source: String) -> Vec<Token> {
     return tokens;
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum TokenType {
     WORD, NUMBER, STRING, LABEL, LINE,
     EQUALS, OPERATOR, LEFT_PAREN, RIGHT_PAREN, EOF
@@ -245,9 +245,8 @@ impl Statement {
                 let mut input = String::new();
                 env.line_in.read_line(&mut input);
 
-                let value = input.parse::<f64>();
-                if value.is_ok() {
-                    env.variables.insert(name, Value::Number(value.unwrap()));
+                if let Ok(value) = input.parse::<f64>() {
+                    env.variables.insert(name, Value::Number(value));
                 } else {
                     env.variables.insert(name, Value::String(input.trim().to_string()));
                 }
