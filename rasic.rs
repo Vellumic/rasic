@@ -394,5 +394,14 @@ struct Rasic {
 }
 
 fn read_file(path: &String) -> String {
-    return std::fs::read_to_string(path).expect("Cannot read the file");
+    let file = std::fs::File::open(path).expect("Cannot read the file");
+    let mut reader = std::io::BufReader::new(file);
+    
+    let mut content = String::new();
+
+    std::io::Read::read_to_string(&mut reader, &mut content)
+    .expect("Cannot read the file");
+
+    content.push('\n');
+    return content;
 }
